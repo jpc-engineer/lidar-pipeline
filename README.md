@@ -18,4 +18,4 @@ On a hillside, a tree's raw GPS Z coordinate mixes how tall the tree is with how
 
 • **Block 4** (Visual Verify): Plot a 2-panel 3D matplotlib comparison (Raw Sloped Plot vs. Flattened HAG Plot colored by height).
 
-![Plot comparison](visual.png)
+![Plot comparison](outputs/visual.png)
