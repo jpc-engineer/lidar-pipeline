@@ -10,6 +10,7 @@ def compute_hag_and_slope(
 ) -> tuple[np.ndarray, np.ndarray, float]:
     
     # Compute integer grid indices to avoid floating point comparison issues
+    # Snap X and Y coordinates into 75cm grid squares
     grid_idx = np.floor(pts[:, :2] / grid_res).astype(np.int64)
 
     # find unique cells and get the inverse mapping index for every point
