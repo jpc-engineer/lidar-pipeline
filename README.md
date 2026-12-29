@@ -2,7 +2,7 @@
 # Plot-Level Ground Normalization & Terrain Slope QC
 
 ## Scenario: 
-A field crew just uploaded a raw terrestrial LiDAR scan of a sloped eucalypt plot (plot_04_slope.las). Before the ecology team can measure tree heights or Diameter at Breast Height (DBH), they need the sloped terrain flattened to Height Above Ground (HAG) (Z = 0.0 m) and a quick terrain slope check to flag steep gullies where scanner occlusion might happen.
+A field crew just uploaded a raw terrestrial LiDAR scan of a sloped eucalypt plot. Before the ecology team can measure tree heights or Diameter at Breast Height (DBH), they need the sloped terrain flattened to Height Above Ground (HAG) (Z = 0.0 m) and a quick terrain slope check to flag steep gullies where scanner occlusion might happen.
 
 ## The Big Picture 
 
