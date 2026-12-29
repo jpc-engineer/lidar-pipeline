@@ -37,3 +37,9 @@ If you slice a forest point cloud at 1.3 m height without filtering out leaves f
 • Block 4 (Measure DBH & Visual QC): For each trunk cluster, find its (X, Y) center, calculate DBH = 2 × mean radial distance, and plot a 2-panel 3D visual check.
 
 ![Plot comparison](outputs/day2_visual.png)
+
+1. Why Tree 2 gave 43.2 cm while Tree 0 (26.6 cm) and Tree 1 (14.4 cm) read smaller:
+	• Look at generate_sloped_plot: all three trees were generated with a radius of 0.22 m (44.0 cm DBH).
+	• Why did Tree 1 only keep a partial arc of points (14.4 cm apparent radius)? Because at the top of the trunk (around 1.6 m HAG on the shorter/mid trees, or near where canopy points begin), the 0.45 m PCA sphere overlapped the bottom of the canopy (r = 0.1 to 1.4 m), lowering the linearity score on one side of the trunk and clipping part of the ring!
+	• When a circle fit only sees one side of a trunk (just like a single-scan TLS shadow occlusion in the field!), the simple mean centroid shifts toward the visible bark, shrinking the estimated DBH. In production pipelines, we solve this with Algebraic/RANSAC Circle Fitting (which recovers the full 44 cm diameter even from a 120° arc!).
+
