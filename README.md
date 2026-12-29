@@ -1,4 +1,4 @@
-
+# Stage 1: 
 # Plot-Level Ground Normalization & Terrain Slope QC
 
 ## Scenario: 
@@ -18,4 +18,22 @@ On a hillside, a tree's raw GPS Z coordinate mixes how tall the tree is with how
 
 • **Block 4** (Visual Verify): Plot a 2-panel 3D matplotlib comparison (Raw Sloped Plot vs. Flattened HAG Plot colored by height).
 
-![Plot comparison](outputs/visual.png)
+![Plot comparison](outputs/day1_visual.png)
+
+# Stage 2:
+# Leaf vs. Wood Separation & Trunk DBH Extraction
+
+Scenario: Yesterday, we flattened the hillside to Height Above Ground (HAG = 0.0 m). Today, the ecology team needs an automated script that takes the above-ground vegetation points, separates woody stems from leafy canopies, locates every tree trunk, and calculates Diameter at Breast Height (DBH) at 1.3 m.
+
+1. The Big Picture (Physical Intuition)
+
+If you slice a forest point cloud at 1.3 m height without filtering out leaves first, low-hanging branches and understory shrubs get mixed in with tree trunks. By looking inside a small 3D sphere around each point and measuring its shape (3D PCA eigenvalues), straight woody trunks stand out like pencils (1 dominant direction), while leafy clusters look like fluffy cotton balls (3 roughly equal directions).
+
+1. Today's Blocks
+
+• Block 1 (Neighbors): Use cKDTree.query_ball_point(veg_pts, r=search_radius) to grab all points inside a small sphere around every vegetation point.
+• Block 2 (Measure Shape via 3D PCA): Compute the 3 × 3 covariance matrix (np.cov) of each neighborhood and extract its sorted eigenvalues (np.linalg.eigh) to compute Linearity \(=\frac{\lambda _{1}-\lambda _{2}}{\lambda _{1}}\).
+• Block 3 (Filter & Group Trunks): Keep woody points (linearity > thresh) inside the breast-height slice (1.0 m <= HAG <= 1.6 m), then group touching trunk rings in 2D XY using connected_components.
+• Block 4 (Measure DBH & Visual QC): For each trunk cluster, find its (X, Y) center, calculate DBH = 2 × mean radial distance, and plot a 2-panel 3D visual check.
+
+![Plot comparison](outputs/day2_visual.png)
