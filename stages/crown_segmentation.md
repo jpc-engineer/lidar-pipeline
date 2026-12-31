@@ -14,3 +14,5 @@ Imagine placing a drop of colored dye at the base of each detected trunk (Blue a
 • **Block 2** (Measure Anisotropic Distance): Split each neighbor step into horizontal distance d_xy = np.hypot(dx, dy) and vertical step d_z = np.abs(dz).
 • **Block 3** (Weight Edges): Penalize lateral jumps using weights = np.hypot(xy_penalty * d_xy, d_z) + 1e-8 and assemble a sparse csr_matrix.
 • **Block 4** (Propagate & Visual QC): Extract the trunk slice seed indices from yesterday, run Multi-Source dijkstra(..., min_only=True), map sources back to tree_id, and render a 2-panel 3D visual check.
+
+![Plot comparison](/outputs/day3_visual.png)

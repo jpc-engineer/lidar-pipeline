@@ -14,7 +14,7 @@ If you slice a forest point cloud at 1.3 m height without filtering out leaves f
 • Block 3 (Filter & Group Trunks): Keep woody points (linearity > thresh) inside the breast-height slice (1.0 m <= HAG <= 1.6 m), then group touching trunk rings in 2D XY using connected_components.
 • Block 4 (Measure DBH & Visual QC): For each trunk cluster, find its (X, Y) center, calculate DBH = 2 × mean radial distance, and plot a 2-panel 3D visual check.
 
-![Plot comparison](outputs/day2_visual.png)
+![Plot comparison](/outputs/day2_visual.png)
 
 # Review
 Why Tree 2 gave 43.2 cm while Tree 0 (26.6 cm) and Tree 1 (14.4 cm) read smaller:
