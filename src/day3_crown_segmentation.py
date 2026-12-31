@@ -35,6 +35,37 @@ def segment_individual_trees(
     n_pts = len(veg_pts)
     graph = csr_matrix((weights, (rows, cols)), shape=(n_pts, n_pts))
 
+    # Propogate: map trunk seed points -> global indices and run multi-source djikstra
+    seed_to_tree_id = dict[int, int] = {}
+    all_seeds_list = list[np.ndarray] = []
+
+    for trunk in trunks:
+        dists, seed_indices = tree.query(trunk["points"], k=1, distance_upper_bound=1e-6)
+        valid_seeds = seed_indices[np.isfinite(dists)]
+        for idx in valid_seeds:
+            seed_to_tree_id[int(idx)] = trunk["id"]
+        all_seeds_list.append(valid_seeds)
+
+    all_seeds = np.unique(np.concatenate(all_seeds_list))
+    if len(all_seeds) == 0:
+        return np.full(n_pts, -1, dtype=np.int32), np.full(n_pts, np.inf, dtype=np.float64)
+    
+    # min-only=True returns 1D arrays (dist_matrix, predecessors, sources) of length n_pts
+    dist_matrix, _, sources = dijkstra(
+        csgraph=graph,
+        directed=False,
+        indices=all_seeds,
+        return_predecessors=True,
+        min_only=True,
+    )
+
+    # Map winning seed indices back to trunk["id"] (-1 for unreachable points where sources == -9999)
+    tree_labels = np.full(n_pts, -1, dtype=np.int32)
+    reachable = sources >= 0
+    for seed_idx, t_id in seed_to_tree_id.items():
+        tree_labels[reachable & (sources == seed_idx)] = t_id
+
+    return tree_labels, dist_matrix
 
 def visualise_segmented_trees(
     veg_pts: np.ndarray, tree_labels: np.ndarray, path_costs: np.ndarray
