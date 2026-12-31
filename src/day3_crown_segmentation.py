@@ -36,8 +36,8 @@ def segment_individual_trees(
     graph = csr_matrix((weights, (rows, cols)), shape=(n_pts, n_pts))
 
     # Propogate: map trunk seed points -> global indices and run multi-source djikstra
-    seed_to_tree_id = dict[int, int] = {}
-    all_seeds_list = list[np.ndarray] = []
+    seed_to_tree_id: dict[int, int] = {}
+    all_seeds_list: list[np.ndarray] = []
 
     for trunk in trunks:
         dists, seed_indices = tree.query(trunk["points"], k=1, distance_upper_bound=1e-6)
@@ -70,15 +70,104 @@ def segment_individual_trees(
 def visualise_segmented_trees(
     veg_pts: np.ndarray, tree_labels: np.ndarray, path_costs: np.ndarray
 ) -> None:
-    """
-    TODO 5 (VISUAL QC): Create a 2-panel 3D matplotlib figure:
-                        Left: Segmented individual trees colored distinctly by `tree_labels`
-                              (plus print each tree's max HAG height in the legend!).
-                        Right: Same cloud colored by `path_costs` (showing smooth upward growth
-                               from 0 at the trunk bases to highest cost at outer branch tips).
-    """
-    # Your implementation here
-    pass
+    fig = plt.figure(figsize=(16, 7))
+    ax1 = fig.add_subplot(121, projection="3d")
+    ax2 = fig.add_subplot(122, projection="3d")
+
+    # Compute exact max heights on full cloud before any display subsampling
+    unique_ids = sorted(tid for tid in np.unique(tree_labels) if tid >= 0)
+    tree_heights = {
+        tid: float(veg_pts[tree_labels == tid, 2].max()) for tid in unique_ids
+    }
+
+    # Subsample for responsive 3D rotation on dense clouds
+    max_pts = 35_000
+    if len(veg_pts) > max_pts:
+        rng = np.random.default_rng(42)
+        sub_idx = rng.choice(len(veg_pts), size=max_pts, replace=False)
+        plot_pts = veg_pts[sub_idx]
+        plot_labels = tree_labels[sub_idx]
+        plot_costs = path_costs[sub_idx]
+    else:
+        plot_pts = veg_pts
+        plot_labels = tree_labels
+        plot_costs = path_costs
+
+    # --- LEFT PANEL: Distinct Tree IDs + Max HAG Height in Legend ---
+    unassigned = plot_pts[plot_labels < 0]
+    if len(unassigned) > 0:
+        ax1.scatter(
+            unassigned[:, 0],
+            unassigned[:, 1],
+            unassigned[:, 2],
+            c="#B0B0B0",
+            s=1.0,
+            alpha=0.15,
+            label=f"Unreachable ({np.sum(tree_labels < 0)} pts)",
+        )
+
+    cmap = plt.get_cmap("tab10")
+    for i, tid in enumerate(unique_ids):
+        t_pts = plot_pts[plot_labels == tid]
+        if len(t_pts) == 0:
+            continue
+        ax1.scatter(
+            t_pts[:, 0],
+            t_pts[:, 1],
+            t_pts[:, 2],
+            color=cmap(i % 10),
+            s=2.5,
+            alpha=0.75,
+            label=f"Tree {tid} (H = {tree_heights[tid]:.2f} m)",
+        )
+
+    ax1.set_title(f"Individual Tree Segmentation (n = {len(unique_ids)})")
+    ax1.set_xlabel("X (m)")
+    ax1.set_ylabel("Y (m)")
+    ax1.set_zlabel("HAG (m)")
+    ax1.legend(loc="upper right", markerscale=4)
+
+    # --- RIGHT PANEL: Anisotropic Dijkstra Path Costs ---
+    finite_mask = np.isfinite(plot_costs)
+    inf_pts = plot_pts[~finite_mask]
+    reach_pts = plot_pts[finite_mask]
+    reach_costs = plot_costs[finite_mask]
+
+    if len(inf_pts) > 0:
+        ax2.scatter(
+            inf_pts[:, 0],
+            inf_pts[:, 1],
+            inf_pts[:, 2],
+            c="#B0B0B0",
+            s=1.0,
+            alpha=0.15,
+        )
+
+    if len(reach_pts) > 0:
+        sc = ax2.scatter(
+            reach_pts[:, 0],
+            reach_pts[:, 1],
+            reach_pts[:, 2],
+            c=reach_costs,
+            cmap="plasma",
+            s=2.5,
+            alpha=0.8,
+        )
+        cbar = fig.colorbar(sc, ax=ax2, shrink=0.65, pad=0.08)
+        cbar.set_label("Anisotropic Path Cost")
+
+    ax2.set_title("Dijkstra Shortest-Path Cost from Trunk Bases")
+    ax2.set_xlabel("X (m)")
+    ax2.set_ylabel("Y (m)")
+    ax2.set_zlabel("HAG (m)")
+
+    # Match camera perspective and true 3D proportions across both panels
+    for ax in (ax1, ax2):
+        ax.view_init(elev=22, azim=-60)
+        ax.set_box_aspect(np.ptp(veg_pts, axis=0))
+
+    plt.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
@@ -91,10 +180,10 @@ if __name__ == "__main__":
     is_wood = classify_wood_vs_leaf(veg_pts)
     trunks = detect_trunks_and_dbh(veg_pts, is_wood)
 
-    # tree_labels, path_costs = segment_individual_trees(veg_pts, trunks)
-    # for t_id in np.unique(tree_labels):
-    #     if t_id == -1:
-    #         continue
-    #     t_pts = veg_pts[tree_labels == t_id]
-    #     print(f"Tree {t_id}: {len(t_pts)} pts | Max Height (HAG) = {t_pts[:, 2].max():.2f} m")
-    # visualise_segmented_trees(veg_pts, tree_labels, path_costs)
+    tree_labels, path_costs = segment_individual_trees(veg_pts, trunks)
+    for t_id in np.unique(tree_labels):
+        if t_id == -1:
+            continue
+        t_pts = veg_pts[tree_labels == t_id]
+        print(f"Tree {t_id}: {len(t_pts)} pts | Max Height (HAG) = {t_pts[:, 2].max():.2f} m")
+    visualise_segmented_trees(veg_pts, tree_labels, path_costs)
