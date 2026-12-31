@@ -30,7 +30,10 @@ def segment_individual_trees(
     d_xy = np.hypot(diffs[:, 0], diffs[:, 1])
     d_z = np.abs(diffs[:, 2])
 
-    pass
+    # Weights: compute anisotropic weight and build CSR graph
+    weights = np.hypot(xy_penalty * d_xy, d_z) + 1e-8
+    n_pts = len(veg_pts)
+    graph = csr_matrix((weights, (rows, cols)), shape=(n_pts, n_pts))
 
 
 def visualise_segmented_trees(
